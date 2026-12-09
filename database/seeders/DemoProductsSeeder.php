@@ -94,7 +94,7 @@ class DemoProductsSeeder extends Seeder
                 try {
                     $gallery->images()->create([
                         'directory' => $directory,
-                        'widths' => $this->images->storeProductImage($photoPath, $directory, ImageFocus::Center),
+                        ...$this->images->storeProductImage($photoPath, $directory),
                         'focus' => ImageFocus::Center,
                         'sort_order' => ($photo + 1) * 10,
                     ]);

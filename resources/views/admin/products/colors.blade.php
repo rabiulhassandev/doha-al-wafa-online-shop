@@ -155,7 +155,7 @@
                             method="POST"
                             action="{{ route('admin.products.colors.images.store', [$product, $productColor]) }}"
                             enctype="multipart/form-data"
-                            x-data="productImageUploader(@js(route('admin.products.colors.images.store', [$product, $productColor])))"
+                            x-data="productImageUploader(@js(route('admin.products.colors.images.store', [$product, $productColor])), {{ \App\Http\Requests\Admin\ProductImageRequest::MAX_PHOTO_KILOBYTES * 1024 }})"
                             x-on:submit.prevent="upload($refs.files.files)"
                             class="mt-4 rounded-xl border border-dashed border-sand-300 bg-sand-50 p-4"
                         >
@@ -179,7 +179,7 @@
                                     <span x-show="busy" x-cloak x-text="`Uploading ${done + 1} of ${total}…`"></span>
                                 </x-admin.button>
                             </div>
-                            <p class="mt-2 text-xs text-ink-500">JPG, PNG or WebP, up to 15 MB. Original dimensions and proportions are preserved.</p>
+                            <p class="mt-2 text-xs text-ink-500">JPG, PNG or WebP, up to 30 MB. Photos keep their original dimensions.</p>
                             <p x-show="error" x-cloak x-text="error" class="mt-2 text-sm font-medium text-danger-700" role="alert"></p>
                             @error('images')
                                 <p class="mt-2 text-sm font-medium text-danger-700">{{ $message }}</p>

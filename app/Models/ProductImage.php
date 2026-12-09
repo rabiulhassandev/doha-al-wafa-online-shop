@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  *
  * @property list<int> $widths
  */
-#[Fillable(['product_color_id', 'directory', 'widths', 'focus', 'sort_order'])]
+#[Fillable(['product_color_id', 'directory', 'widths', 'source_extension', 'focus', 'sort_order'])]
 class ProductImage extends Model
 {
     /** @use HasFactory<ProductImageFactory> */
@@ -65,7 +65,9 @@ class ProductImage extends Model
 
     public function sourceUrl(): string
     {
-        return Storage::disk(config('shop.media_disk'))->url("{$this->directory}/source.webp");
+        $extension = $this->source_extension ?? 'webp';
+
+        return Storage::disk(config('shop.media_disk'))->url("{$this->directory}/source.{$extension}");
     }
 
     /**

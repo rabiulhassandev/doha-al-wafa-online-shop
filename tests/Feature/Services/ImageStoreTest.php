@@ -3,6 +3,7 @@
 use App\Enums\ImageFocus;
 use App\Enums\ImagePreset;
 use App\Services\ImageStore;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
@@ -47,35 +48,57 @@ it('preserves the full product photo resolution and creates proportional respons
     Storage::fake('public');
     $photo = UploadedFile::fake()->image('portrait.jpg', 2400, 3200);
 
-    $widths = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/abc', ImageFocus::Center);
+    $stored = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/abc', ImageFocus::Center);
 
-    expect($widths)->toBe([1200, 800, 400]);
+    expect($stored)->toBe(['widths' => [1200, 800, 400], 'source_extension' => 'jpg']);
     expect(storedImageSize('products/1/abc/1200.webp'))->toBe([1200, 1600]);
     expect(storedImageSize('products/1/abc/800.webp'))->toBe([800, 1067]);
     expect(storedImageSize('products/1/abc/400.webp'))->toBe([400, 534]);
-    expect(storedImageSize('products/1/abc/source.webp'))->toBe([2400, 3200]);
+    expect(storedImageSize('products/1/abc/source.jpg'))->toBe([2400, 3200]);
 });
 
 it('keeps the entire landscape photo at every responsive width', function () {
     Storage::fake('public');
     $photo = UploadedFile::fake()->image('landscape.jpg', 3000, 2000);
 
-    $widths = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/wide', ImageFocus::Center);
+    $stored = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/wide', ImageFocus::Center);
 
-    expect($widths)->toBe([1200, 800, 400]);
+    expect($stored['widths'])->toBe([1200, 800, 400]);
     expect(storedImageSize('products/1/wide/1200.webp'))->toBe([1200, 800]);
     expect(storedImageSize('products/1/wide/800.webp'))->toBe([800, 533]);
-    expect(storedImageSize('products/1/wide/source.webp'))->toBe([3000, 2000]);
+    expect(storedImageSize('products/1/wide/source.jpg'))->toBe([3000, 2000]);
 });
 
 it('skips product widths larger than a small photo', function () {
     Storage::fake('public');
     $photo = UploadedFile::fake()->image('small.jpg', 700, 875);
 
-    $widths = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/small', ImageFocus::Top);
+    $stored = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/small', ImageFocus::Top);
 
-    expect($widths)->toBe([400]);
+    expect($stored['widths'])->toBe([400]);
     Storage::disk('public')->assertMissing('products/1/small/800.webp');
+});
+
+it('preserves a tall PNG source while limiting the height of its WebP preview', function () {
+    Storage::fake('public');
+    $photo = UploadedFile::fake()->image('tall.png', 128, 16500);
+
+    $stored = app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/tall');
+
+    expect($stored['source_extension'])->toBe('png');
+    expect(storedImageSize('products/1/tall/source.png'))->toBe([128, 16500]);
+    $width = $stored['widths'][0];
+    expect(storedImageSize("products/1/tall/{$width}.webp"))->toBe([$width, 4096]);
+});
+
+it('reports a failed write before registering product photo files', function () {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('put')->once()->with('products/1/unwritable/source.jpg', Mockery::type('resource'))->andReturnFalse();
+    Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+    $photo = UploadedFile::fake()->image('photo.jpg');
+
+    expect(fn () => app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/unwritable'))
+        ->toThrow(RuntimeException::class, 'Could not write product photo');
 });
 
 it('keeps the current image when nothing new is submitted', function () {

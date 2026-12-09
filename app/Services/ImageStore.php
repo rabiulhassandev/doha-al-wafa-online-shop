@@ -4,15 +4,25 @@ namespace App\Services;
 
 use App\Enums\ImageFocus;
 use App\Enums\ImagePreset;
+use ErrorException;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Intervention\Image\Encoders\JpegEncoder;
+use Intervention\Image\Encoders\PngEncoder;
 use Intervention\Image\Encoders\WebpEncoder;
+use Intervention\Image\Exceptions\DriverException;
 use Intervention\Image\ImageManager;
+use Intervention\Image\Interfaces\EncodedImageInterface;
+use Intervention\Image\Interfaces\ImageInterface;
+use RuntimeException;
 
 class ImageStore
 {
     private const WEBP_QUALITY = 82;
+
+    private const PRODUCT_PREVIEW_MAX_HEIGHT = 4096;
 
     /**
      * Product photo widths, largest first. Heights retain the original aspect ratio.
@@ -45,13 +55,13 @@ class ImageStore
     }
 
     /**
-     * Store a full-resolution WebP source and proportional copies at each product width.
+     * Store a full-resolution source and proportional WebP copies for browsing.
      *
      * Widths larger than the photo are skipped, so small photos are never enlarged.
      * The legacy focus argument is accepted for existing callers but no cropping is performed.
-     * Writes "{directory}/source.webp" and "{directory}/{width}.webp".
+     * Writes the source using its encoded extension and "{directory}/{width}.webp" previews.
      *
-     * @return list<int> the widths that were stored, largest first
+     * @return array{widths: list<int>, source_extension: string}
      */
     public function storeProductImage(string $sourcePath, string $directory, ImageFocus $focus = ImageFocus::Center): array
     {
@@ -59,22 +69,54 @@ class ImageStore
         $encoder = new WebpEncoder(quality: self::WEBP_QUALITY);
 
         $image = $this->images->decodePath($sourcePath);
-        $disk->put("{$directory}/source.webp", $image->encode(new WebpEncoder(quality: 100, strip: true))->toString());
-        $originalWidth = $image->width();
-        $widths = array_values(array_filter(self::PRODUCT_WIDTHS, fn (int $width): bool => $width <= $originalWidth));
+        [$source, $extension] = $this->encodeProductSource($image);
+        $this->writeProductPhoto($disk, "{$directory}/source.{$extension}", $source);
+        unset($source);
+
+        $image->scaleDown(height: self::PRODUCT_PREVIEW_MAX_HEIGHT);
+        $previewWidth = $image->width();
+        $widths = array_values(array_filter(self::PRODUCT_WIDTHS, fn (int $width): bool => $width <= $previewWidth));
         if ($widths === []) {
-            $widths = [$originalWidth];
+            $widths = [$previewWidth];
         }
 
         $storedWidths = [];
 
         foreach ($widths as $width) {
             $image->scaleDown(width: $width);
-            $disk->put("{$directory}/{$width}.webp", $image->encode($encoder)->toString());
+            $this->writeProductPhoto($disk, "{$directory}/{$width}.webp", $image->encode($encoder));
             $storedWidths[] = $width;
         }
 
-        return $storedWidths;
+        return ['widths' => $storedWidths, 'source_extension' => $extension];
+    }
+
+    /** @return array{EncodedImageInterface, string} */
+    private function encodeProductSource(ImageInterface $image): array
+    {
+        if ($image->origin()->mediaType() === 'image/jpeg') {
+            return [$image->encode(new JpegEncoder(quality: 95, strip: true)), 'jpg'];
+        }
+
+        if ($image->origin()->mediaType() === 'image/webp') {
+            try {
+                $source = $image->encode(new WebpEncoder(quality: 100, strip: true));
+                if ($source->size() > 0) {
+                    return [$source, 'webp'];
+                }
+            } catch (ErrorException|DriverException) {
+                // PNG preserves the source's transparency and dimensions if GD cannot re-encode it as WebP.
+            }
+        }
+
+        return [$image->encode(new PngEncoder(strip: true)), 'png'];
+    }
+
+    private function writeProductPhoto(Filesystem $disk, string $path, EncodedImageInterface $image): void
+    {
+        if ($image->size() === 0 || ! $disk->put($path, $image->toStream())) {
+            throw new RuntimeException("Could not write product photo: {$path}");
+        }
     }
 
     /**

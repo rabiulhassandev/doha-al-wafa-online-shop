@@ -1,7 +1,9 @@
 /**
- * Uploads original product photos one at a time without resizing or changing the file format.
+ * Uploads product photos one at a time and keeps their pixel dimensions.
  */
-export default (uploadUrl) => ({
+const COMPRESS_ABOVE_BYTES = 8 * 1024 * 1024;
+
+export default (uploadUrl, maxPhotoBytes) => ({
     busy: false,
     done: 0,
     total: 0,
@@ -20,9 +22,15 @@ export default (uploadUrl) => ({
         this.error = null;
 
         for (const file of files) {
+            if (file.size > maxPhotoBytes) {
+                this.error = `“${file.name}” exceeds the 30 MB per-photo limit.`;
+                break;
+            }
+
             try {
+                const photo = await preparePhoto(file);
                 const body = new FormData();
-                body.append('images[]', file, file.name);
+                body.append('images[]', photo, photo.name);
 
                 const response = await fetch(uploadUrl, {
                     method: 'POST',
@@ -33,8 +41,14 @@ export default (uploadUrl) => ({
                     body,
                 });
 
-                if (!response.ok) {
+                if (!response.ok || response.redirected) {
                     this.error = await errorMessage(response, file.name);
+                    break;
+                }
+
+                const result = await response.json().catch(() => null);
+                if (result?.uploaded !== 1) {
+                    this.error = `The server did not confirm “${file.name}”. Refresh the gallery before trying again.`;
                     break;
                 }
 
@@ -59,17 +73,59 @@ export default (uploadUrl) => ({
     },
 });
 
-async function errorMessage(response, fileName) {
-    if (response.status === 413) {
-        return `“${fileName}” is too large to upload.`;
+async function preparePhoto(file) {
+    if (file.type !== 'image/jpeg' || file.size <= COMPRESS_ABOVE_BYTES || typeof createImageBitmap !== 'function') {
+        return file;
     }
 
+    let bitmap;
+    let canvas;
     try {
-        const data = await response.json();
-        const firstError = Object.values(data.errors ?? {})[0]?.[0];
+        bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        canvas = document.createElement('canvas');
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const context = canvas.getContext('2d');
+        if (!context) {
+            return file;
+        }
 
-        return firstError ?? data.message ?? `“${fileName}” could not be uploaded.`;
+        context.drawImage(bitmap, 0, 0);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+
+        return blob?.type === 'image/jpeg' && blob.size > 0 && blob.size < file.size
+            ? new File([blob], file.name, { type: blob.type })
+            : file;
     } catch {
-        return `“${fileName}” could not be uploaded.`;
+        return file;
+    } finally {
+        bitmap?.close();
+        if (canvas) {
+            canvas.width = canvas.height = 0;
+        }
     }
+}
+
+async function errorMessage(response, fileName) {
+    if (response.redirected || response.status === 401 || response.status === 419) {
+        return 'Your admin session may have expired. Refresh the page and sign in again before uploading.';
+    }
+
+    if (response.status === 413) {
+        return `The web server rejected “${fileName}” because the upload is too large. Try a smaller file.`;
+    }
+
+    const data = await response.json().catch(() => null);
+    const firstError = Object.values(data?.errors ?? {})[0]?.[0];
+    if (firstError || (data?.reference && data?.message)) {
+        return firstError ?? data.message;
+    }
+
+    const ray = response.headers.get('cf-ray');
+    const reference = ray ? ` Cloudflare reference: ${ray}.` : '';
+    if ([408, 504, 524].includes(response.status)) {
+        return `The upload of “${fileName}” timed out (HTTP ${response.status}). Refresh the gallery before trying again.${reference}`;
+    }
+
+    return `“${fileName}” could not be uploaded (HTTP ${response.status}).${reference}`;
 }
