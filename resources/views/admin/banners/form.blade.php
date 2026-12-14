@@ -1,16 +1,21 @@
 {{-- Shared banner fields. Expects $banner. --}}
 <x-admin.card title="Images">
     <div class="grid gap-6 sm:grid-cols-2">
-        <x-admin.image-input
+        <x-admin.photo-editor
             name="image"
             label="Desktop image"
             :current-url="$banner->imageUrl('image_path')"
+            :max-kilobytes="\App\Http\Requests\Admin\BannerRequest::MAX_IMAGE_KILOBYTES"
+            :target-width="\App\Enums\ImagePreset::BannerDesktop->maxWidth()"
+            :removable="false"
             hint="Wide, about 1920 × 840 pixels. Keep important details in the center."
         />
-        <x-admin.image-input
+        <x-admin.photo-editor
             name="mobile_image"
             label="Phone image (recommended)"
             :current-url="$banner->imageUrl('mobile_image_path')"
+            :max-kilobytes="\App\Http\Requests\Admin\BannerRequest::MAX_IMAGE_KILOBYTES"
+            :target-width="\App\Enums\ImagePreset::BannerMobile->maxWidth()"
             hint="Portrait, about 1080 × 1350 pixels. Most shoppers see this one."
         />
     </div>

@@ -156,30 +156,26 @@
                             action="{{ route('admin.products.colors.images.store', [$product, $productColor]) }}"
                             enctype="multipart/form-data"
                             x-data="productImageUploader(@js(route('admin.products.colors.images.store', [$product, $productColor])), {{ \App\Http\Requests\Admin\ProductImageRequest::MAX_PHOTO_KILOBYTES * 1024 }})"
-                            x-on:submit.prevent="upload($refs.files.files)"
+                            x-on:submit.prevent="upload($el.elements['images[]'].files)"
                             class="mt-4 rounded-xl border border-dashed border-sand-300 bg-sand-50 p-4"
                         >
                             @csrf
                             <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
-                                <div class="min-w-0 flex-1">
-                                    <label for="images-{{ $productColor->id }}" class="block text-sm font-medium">Add photos</label>
-                                    <input
-                                        id="images-{{ $productColor->id }}"
-                                        x-ref="files"
-                                        type="file"
+                                <fieldset x-bind:disabled="busy" class="min-w-0 flex-1">
+                                    <x-admin.photo-editor
+                                        :id="'images-'.$productColor->id"
                                         name="images[]"
-                                        accept="image/jpeg,image/png,image/webp"
-                                        multiple
-                                        required
-                                        class="mt-1.5 block w-full text-sm text-ink-700 file:me-3 file:h-9 file:rounded-lg file:border-0 file:bg-white file:px-3 file:text-sm file:font-medium file:shadow-sm hover:file:bg-sand-100"
-                                    >
-                                </div>
+                                        label="Add photos"
+                                        :max-kilobytes="\App\Http\Requests\Admin\ProductImageRequest::MAX_PHOTO_KILOBYTES"
+                                        :multiple="true"
+                                        hint="Product photos keep their dimensions unless you crop or resize them."
+                                    />
+                                </fieldset>
                                 <x-admin.button type="submit" x-bind:disabled="busy">
                                     <span x-show="! busy">Upload</span>
                                     <span x-show="busy" x-cloak x-text="`Uploading ${done + 1} of ${total}…`"></span>
                                 </x-admin.button>
                             </div>
-                            <p class="mt-2 text-xs text-ink-500">JPG, PNG or WebP, up to 30 MB. Photos keep their original dimensions.</p>
                             <p x-show="error" x-cloak x-text="error" class="mt-2 text-sm font-medium text-danger-700" role="alert"></p>
                             @error('images')
                                 <p class="mt-2 text-sm font-medium text-danger-700">{{ $message }}</p>

@@ -81,7 +81,7 @@ describe('store', function () {
         Storage::fake('public');
 
         $this->actingAs(User::factory()->staff()->create())
-            ->post(route('admin.collections.store'), collectionPayload(['banner' => UploadedFile::fake()->image('eid.jpg', 2400, 900)]))
+            ->post(route('admin.collections.store'), collectionPayload(['banner' => UploadedFile::fake()->image('eid.jpg', 4800, 900)]))
             ->assertRedirectToRoute('admin.collections.index');
 
         $bannerPath = Collection::query()->sole()->banner_path;

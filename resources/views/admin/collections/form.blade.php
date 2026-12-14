@@ -20,11 +20,13 @@
         <x-admin.textarea name="description_en" label="English description" :value="$collection->description_en" hint="Optional. Shown under the banner." />
         <x-admin.textarea name="description_ar" label="Arabic description" :value="$collection->description_ar" dir="rtl" lang="ar" />
         <div class="sm:col-span-2">
-            <x-admin.image-input
+            <x-admin.photo-editor
                 name="banner"
                 label="Banner"
                 :current-url="$collection->imageUrl('banner_path')"
-                hint="A wide image for the top of the collection page, at least 1600 pixels wide. JPG, PNG or WebP up to 8 MB."
+                :max-kilobytes="\App\Http\Requests\Admin\CollectionRequest::MAX_IMAGE_KILOBYTES"
+                :target-width="\App\Enums\ImagePreset::CollectionBanner->maxWidth()"
+                hint="A wide photo works best at the top of the collection page."
             />
         </div>
     </div>

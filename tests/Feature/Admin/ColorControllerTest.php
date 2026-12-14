@@ -65,7 +65,7 @@ describe('store', function () {
         Storage::fake('public');
 
         $this->actingAs(User::factory()->staff()->create())
-            ->post(route('admin.colors.store'), colorPayload(['swatch' => UploadedFile::fake()->image('print.jpg', 600, 400)]))
+            ->post(route('admin.colors.store'), colorPayload(['swatch' => UploadedFile::fake()->image('print.jpg', 600, 4800)]))
             ->assertRedirectToRoute('admin.colors.index');
 
         $swatchPath = Color::query()->sole()->swatch_path;

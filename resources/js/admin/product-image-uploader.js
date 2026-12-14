@@ -1,8 +1,6 @@
 /**
  * Uploads product photos one at a time and keeps their pixel dimensions.
  */
-const COMPRESS_ABOVE_BYTES = 8 * 1024 * 1024;
-
 export default (uploadUrl, maxPhotoBytes) => ({
     busy: false,
     done: 0,
@@ -28,9 +26,8 @@ export default (uploadUrl, maxPhotoBytes) => ({
             }
 
             try {
-                const photo = await preparePhoto(file);
                 const body = new FormData();
-                body.append('images[]', photo, photo.name);
+                body.append('images[]', file, file.name);
 
                 const response = await fetch(uploadUrl, {
                     method: 'POST',
@@ -72,39 +69,6 @@ export default (uploadUrl, maxPhotoBytes) => ({
         }
     },
 });
-
-async function preparePhoto(file) {
-    if (file.type !== 'image/jpeg' || file.size <= COMPRESS_ABOVE_BYTES || typeof createImageBitmap !== 'function') {
-        return file;
-    }
-
-    let bitmap;
-    let canvas;
-    try {
-        bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-        canvas = document.createElement('canvas');
-        canvas.width = bitmap.width;
-        canvas.height = bitmap.height;
-        const context = canvas.getContext('2d');
-        if (!context) {
-            return file;
-        }
-
-        context.drawImage(bitmap, 0, 0);
-        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
-
-        return blob?.type === 'image/jpeg' && blob.size > 0 && blob.size < file.size
-            ? new File([blob], file.name, { type: blob.type })
-            : file;
-    } catch {
-        return file;
-    } finally {
-        bitmap?.close();
-        if (canvas) {
-            canvas.width = canvas.height = 0;
-        }
-    }
-}
 
 async function errorMessage(response, fileName) {
     if (response.redirected || response.status === 401 || response.status === 419) {

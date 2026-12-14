@@ -29,11 +29,13 @@
         <x-admin.textarea name="description_en" label="English description" :value="$category->description_en" hint="Optional. Shown at the top of the category page." />
         <x-admin.textarea name="description_ar" label="Arabic description" :value="$category->description_ar" dir="rtl" lang="ar" />
         <div class="sm:col-span-2">
-            <x-admin.image-input
+            <x-admin.photo-editor
                 name="image"
                 label="Image"
                 :current-url="$category->imageUrl('image_path')"
-                hint="Shown in the menu and category list. JPG, PNG or WebP up to 5 MB."
+                :max-kilobytes="\App\Http\Requests\Admin\CategoryRequest::MAX_IMAGE_KILOBYTES"
+                :target-width="\App\Enums\ImagePreset::CategoryImage->maxWidth()"
+                hint="Shown in the menu and category list."
             />
         </div>
     </div>

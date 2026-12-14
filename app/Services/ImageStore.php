@@ -22,7 +22,7 @@ class ImageStore
 {
     private const WEBP_QUALITY = 82;
 
-    private const PRODUCT_PREVIEW_MAX_HEIGHT = 4096;
+    private const PREVIEW_MAX_HEIGHT = 4096;
 
     /**
      * Product photo widths, largest first. Heights retain the original aspect ratio.
@@ -42,13 +42,14 @@ class ImageStore
 
         $image = $preset->isSquare()
             ? $image->cover($preset->maxWidth(), $preset->maxWidth())
-            : $image->scaleDown(width: $preset->maxWidth());
+            : $image->scaleDown(width: $preset->maxWidth(), height: self::PREVIEW_MAX_HEIGHT);
 
         $path = $preset->directory().'/'.Str::random(40).'.webp';
 
-        Storage::disk(config('shop.media_disk'))->put(
+        $this->writePhoto(
+            Storage::disk(config('shop.media_disk')),
             $path,
-            $image->encode(new WebpEncoder(quality: self::WEBP_QUALITY))->toString(),
+            $image->encode(new WebpEncoder(quality: self::WEBP_QUALITY)),
         );
 
         return $path;
@@ -70,10 +71,10 @@ class ImageStore
 
         $image = $this->images->decodePath($sourcePath);
         [$source, $extension] = $this->encodeProductSource($image);
-        $this->writeProductPhoto($disk, "{$directory}/source.{$extension}", $source);
+        $this->writePhoto($disk, "{$directory}/source.{$extension}", $source);
         unset($source);
 
-        $image->scaleDown(height: self::PRODUCT_PREVIEW_MAX_HEIGHT);
+        $image->scaleDown(height: self::PREVIEW_MAX_HEIGHT);
         $previewWidth = $image->width();
         $widths = array_values(array_filter(self::PRODUCT_WIDTHS, fn (int $width): bool => $width <= $previewWidth));
         if ($widths === []) {
@@ -84,7 +85,7 @@ class ImageStore
 
         foreach ($widths as $width) {
             $image->scaleDown(width: $width);
-            $this->writeProductPhoto($disk, "{$directory}/{$width}.webp", $image->encode($encoder));
+            $this->writePhoto($disk, "{$directory}/{$width}.webp", $image->encode($encoder));
             $storedWidths[] = $width;
         }
 
@@ -112,10 +113,10 @@ class ImageStore
         return [$image->encode(new PngEncoder(strip: true)), 'png'];
     }
 
-    private function writeProductPhoto(Filesystem $disk, string $path, EncodedImageInterface $image): void
+    private function writePhoto(Filesystem $disk, string $path, EncodedImageInterface $image): void
     {
         if ($image->size() === 0 || ! $disk->put($path, $image->toStream())) {
-            throw new RuntimeException("Could not write product photo: {$path}");
+            throw new RuntimeException("Could not write photo: {$path}");
         }
     }
 

@@ -46,10 +46,12 @@
             @enderror
         </div>
 
-        <x-admin.image-input
+        <x-admin.photo-editor
             name="swatch"
             label="Fabric photo (optional)"
             :current-url="$color->imageUrl('swatch_path')"
+            :max-kilobytes="\App\Http\Requests\Admin\ColorRequest::MAX_IMAGE_KILOBYTES"
+            :target-width="640"
             hint="For prints and patterns. A close-up of the fabric, cropped to a square."
         />
 

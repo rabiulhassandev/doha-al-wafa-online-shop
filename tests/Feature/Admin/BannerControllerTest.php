@@ -34,8 +34,8 @@ it('adds a banner with desktop and phone images', function () {
 
     $this->actingAs(User::factory()->staff()->create())
         ->post(route('admin.banners.store'), bannerPayload([
-            'image' => UploadedFile::fake()->image('wide.jpg', 2400, 1050),
-            'mobile_image' => UploadedFile::fake()->image('tall.jpg', 1080, 1350),
+            'image' => UploadedFile::fake()->image('wide.jpg', 4800, 1200),
+            'mobile_image' => UploadedFile::fake()->image('tall.jpg', 1200, 4800),
         ]))
         ->assertRedirectToRoute('admin.banners.index')
         ->assertSessionHas('status', 'The banner was added.');
@@ -44,6 +44,10 @@ it('adds a banner with desktop and phone images', function () {
     expect($banner->image_path)->toStartWith('banners/');
     expect($banner->mobile_image_path)->toStartWith('banners/mobile/');
     Storage::disk('public')->assertExists([$banner->image_path, $banner->mobile_image_path]);
+    [$desktopWidth, $desktopHeight] = getimagesizefromstring(Storage::disk('public')->get($banner->image_path));
+    [$mobileWidth, $mobileHeight] = getimagesizefromstring(Storage::disk('public')->get($banner->mobile_image_path));
+    expect([$desktopWidth, $desktopHeight])->toBe([1920, 480]);
+    expect([$mobileWidth, $mobileHeight])->toBe([1024, 4096]);
 });
 
 it('requires a desktop image for a new banner', function () {

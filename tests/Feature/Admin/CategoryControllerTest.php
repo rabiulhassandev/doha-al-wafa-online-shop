@@ -106,16 +106,18 @@ describe('store', function () {
             ->assertSessionHasErrors(['parent_id' => 'Choose a top-level category as the parent.']);
     });
 
-    it('stores the uploaded image as WebP', function () {
+    it('accepts a large category photo and stores a proportional WebP', function () {
         Storage::fake('public');
 
         $this->actingAs(User::factory()->staff()->create())
-            ->post(route('admin.categories.store'), categoryPayload(['image' => UploadedFile::fake()->image('women.jpg', 1600, 1200)]))
+            ->post(route('admin.categories.store'), categoryPayload(['image' => UploadedFile::fake()->image('women.jpg', 4800, 1200)]))
             ->assertRedirectToRoute('admin.categories.index');
 
         $imagePath = Category::query()->sole()->image_path;
         expect($imagePath)->toStartWith('categories/')->toEndWith('.webp');
         Storage::disk('public')->assertExists($imagePath);
+        [$width, $height] = getimagesizefromstring(Storage::disk('public')->get($imagePath));
+        expect([$width, $height])->toBe([800, 200]);
     });
 
     it('rejects files that are not images', function () {

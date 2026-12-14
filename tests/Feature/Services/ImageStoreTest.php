@@ -98,7 +98,7 @@ it('reports a failed write before registering product photo files', function () 
     $photo = UploadedFile::fake()->image('photo.jpg');
 
     expect(fn () => app(ImageStore::class)->storeProductImage($photo->getRealPath(), 'products/1/unwritable'))
-        ->toThrow(RuntimeException::class, 'Could not write product photo');
+        ->toThrow(RuntimeException::class, 'Could not write photo');
 });
 
 it('keeps the current image when nothing new is submitted', function () {

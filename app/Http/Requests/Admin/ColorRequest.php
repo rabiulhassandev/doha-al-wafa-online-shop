@@ -11,6 +11,8 @@ use Illuminate\Validation\Rule;
 
 class ColorRequest extends FormRequest
 {
+    public const MAX_IMAGE_KILOBYTES = 2 * 1024;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -48,7 +50,7 @@ class ColorRequest extends FormRequest
             'name_ar' => ['required', 'string', 'max:60'],
             'slug' => ['required', 'string', 'max:80', Rule::unique(Color::class)->ignore($this->color())],
             'hex' => ['required', 'regex:/^#[0-9a-f]{6}$/'],
-            'swatch' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            'swatch' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE_KILOBYTES],
             'remove_swatch' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ];
