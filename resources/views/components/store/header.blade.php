@@ -16,17 +16,18 @@
             <span class="sr-only">{{ __('Open menu') }}</span>
         </button>
 
-        <a href="{{ route('home') }}" class="me-auto lg:me-0">
+        <a href="{{ route('home') }}" class="me-auto lg:me-0 lg:shrink-0 lg:whitespace-nowrap">
             <x-store.logo />
         </a>
 
-        <nav class="ms-10 me-auto hidden items-center gap-7 text-sm font-medium lg:flex" aria-label="{{ __('Main') }}">
+        <nav class="me-auto hidden min-w-0 items-center gap-5 text-sm font-medium whitespace-nowrap lg:ms-5 lg:flex xl:ms-10 xl:gap-7" aria-label="{{ __('Main') }}">
             <a href="{{ route('shop') }}" @class(['hover:text-maroon-700', 'text-maroon-700' => request()->routeIs('shop')])>{{ __('Shop all') }}</a>
-            @foreach ($navigation['categories']->take(5) as $category)
-                <a href="{{ route('category.show', $category) }}" class="hover:text-maroon-700">{{ $category->translated('name') }}</a>
-            @endforeach
+            <a href="{{ route('categories.index') }}"
+                @class(['hover:text-maroon-700', 'text-maroon-700' => request()->routeIs('categories.index', 'category.show')])
+                @if (request()->routeIs('categories.index')) aria-current="page" @endif
+            >{{ __('Categories') }}</a>
             @foreach ($navigation['collections']->take(2) as $collection)
-                <a href="{{ route('collection.show', $collection) }}" class="text-maroon-700 hover:underline">{{ $collection->translated('name') }}</a>
+                <a href="{{ route('collection.show', $collection) }}" class="truncate text-maroon-700 hover:underline" title="{{ $collection->translated('name') }}">{{ $collection->translated('name') }}</a>
             @endforeach
         </nav>
 

@@ -55,6 +55,8 @@ describe('sitemap', function () {
         expect($locations)->toContain(
             route('home', ['locale' => 'en']),
             route('home', ['locale' => 'ar']),
+            route('categories.index', ['locale' => 'en']),
+            route('categories.index', ['locale' => 'ar']),
             route('products.show', ['locale' => 'en', 'product' => $product]),
             route('products.show', ['locale' => 'ar', 'product' => $product]),
             route('category.show', ['locale' => 'ar', 'category' => $product->category]),

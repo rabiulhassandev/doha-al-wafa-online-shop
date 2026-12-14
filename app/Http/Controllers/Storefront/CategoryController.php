@@ -12,6 +12,21 @@ use Illuminate\Http\Request;
 class CategoryController extends Controller
 {
     /**
+     * List all visible categories and their sub-categories.
+     */
+    public function index(): View
+    {
+        return view('storefront.categories.index', [
+            'categories' => Category::query()
+                ->active()
+                ->topLevel()
+                ->ordered()
+                ->with(['children' => fn ($query) => $query->active()->ordered()])
+                ->get(),
+        ]);
+    }
+
+    /**
      * List the products in a category and its sub-categories.
      */
     public function show(Request $request, Category $category, ProductCatalog $catalog): View
@@ -24,7 +39,10 @@ class CategoryController extends Controller
         $filters = ProductFilters::fromRequest($request);
         $products = $catalog->listed()->whereIn('category_id', [$category->id, ...$category->children->modelKeys()]);
 
-        $breadcrumbs = [[__('Home'), route('home')]];
+        $breadcrumbs = [
+            [__('Home'), route('home')],
+            [__('Categories'), route('categories.index')],
+        ];
 
         if ($category->parent) {
             $breadcrumbs[] = [$category->parent->translated('name'), route('category.show', $category->parent)];

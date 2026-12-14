@@ -26,6 +26,12 @@
     @if ($categories->isNotEmpty())
         <nav class="page-container pt-6" aria-label="{{ __('Categories') }}">
             <ul class="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+                <li class="shrink-0">
+                    <a href="{{ route('categories.index') }}" class="flex h-11 items-center gap-2 rounded-full border border-sand-300 bg-white px-4 text-sm font-medium text-maroon-700 hover:border-maroon-700">
+                        {{ __('All categories') }}
+                        <x-icon name="chevron-end" class="size-4" />
+                    </a>
+                </li>
                 @foreach ($categories as $category)
                     <li class="shrink-0">
                         <a href="{{ route('category.show', $category) }}" class="flex h-11 items-center gap-2 rounded-full border border-sand-300 bg-white ps-1.5 pe-4 text-sm font-medium hover:border-ink-900">

@@ -66,6 +66,7 @@ class Sitemap
     {
         yield ['home', [], null];
         yield ['shop', [], null];
+        yield ['categories.index', [], null];
 
         foreach (Category::query()->active()->ordered()->get(['id', 'slug', 'updated_at']) as $category) {
             yield ['category.show', ['category' => $category], $category->updated_at];

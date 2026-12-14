@@ -44,31 +44,13 @@
                 <x-icon name="chevron-end" class="size-4 text-ink-300" />
             </a>
 
-            @foreach ($navigation['categories'] as $category)
-                <div x-data="{ open: false }">
-                    <div class="flex items-center">
-                        <a href="{{ route('category.show', $category) }}" class="flex h-12 flex-1 items-center gap-3 rounded-xl px-3 text-base font-medium hover:bg-sand-100">
-                            @if ($category->image_path)
-                                <img src="{{ $category->imageUrl('image_path') }}" alt="" class="size-9 rounded-lg object-cover" loading="lazy">
-                            @endif
-                            {{ $category->translated('name') }}
-                        </a>
-                        @if ($category->children->isNotEmpty())
-                            <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open.toString()" class="inline-flex size-12 items-center justify-center rounded-xl text-ink-500 hover:bg-sand-100">
-                                <x-icon name="chevron-down" class="size-4 transition" x-bind:class="open && 'rotate-180'" />
-                                <span class="sr-only">{{ __('Show :category sections', ['category' => $category->translated('name')]) }}</span>
-                            </button>
-                        @endif
-                    </div>
-                    @if ($category->children->isNotEmpty())
-                        <div x-show="open" x-cloak class="ms-6 border-s border-sand-200 ps-2">
-                            @foreach ($category->children as $child)
-                                <a href="{{ route('category.show', $child) }}" class="flex h-11 items-center rounded-xl px-3 text-sm hover:bg-sand-100">{{ $child->translated('name') }}</a>
-                            @endforeach
-                        </div>
-                    @endif
-                </div>
-            @endforeach
+            <a href="{{ route('categories.index') }}"
+                @class(['flex h-12 items-center justify-between rounded-xl px-3 text-base font-medium hover:bg-sand-100', 'text-maroon-700' => request()->routeIs('categories.index', 'category.show')])
+                @if (request()->routeIs('categories.index')) aria-current="page" @endif
+            >
+                {{ __('Categories') }}
+                <x-icon name="chevron-end" class="size-4 text-ink-300" />
+            </a>
 
             @if ($navigation['collections']->isNotEmpty())
                 <p class="px-3 pt-5 pb-1 text-xs font-medium text-ink-500">{{ __('Collections') }}</p>

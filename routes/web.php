@@ -57,6 +57,7 @@ Route::prefix('{locale}')
         Route::get('/', HomeController::class)->name('home');
 
         Route::get('shop', ShopController::class)->name('shop');
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
         Route::get('category/{category:slug}', [CategoryController::class, 'show'])->name('category.show');
         Route::get('collection/{collection:slug}', [CollectionController::class, 'show'])->name('collection.show');
         Route::get('products/{product:slug}', [ProductController::class, 'show'])->name('products.show');
